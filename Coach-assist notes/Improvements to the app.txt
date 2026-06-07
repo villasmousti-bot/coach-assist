@@ -1,0 +1,5 @@
+1. Each practice needs a combination of all basketball fundamentals ( dribbling, shooting, passing, defense, rebounding). They shouldnt focus on one entirely, but make the best variable workout.
+2. It needs more customizability. Both for each coach and each team. Things like the possibility to save trainings and exercises.
+3. Fix the "Number of players" button. Right not its not possible to type numbers above 10 (you have to manually increase the amount on the arrows).
+
+I will surely find more improvements, but there are the main for now.

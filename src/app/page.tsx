@@ -11,8 +11,8 @@ export default function Home() {
             Build a practice plan in seconds
           </h2>
           <p className="mt-2 text-gray-600">
-            Tell us about your team and we&apos;ll generate an age-appropriate
-            session tailored to your focus skill and equipment.
+            Tell us about your team and we&apos;ll generate a balanced,
+            age-appropriate session covering all fundamentals.
           </p>
         </div>
 

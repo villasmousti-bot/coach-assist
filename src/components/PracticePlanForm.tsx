@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type {
   AgeGroup,
-  Drill,
   Equipment,
   FocusSkill,
   PracticePlan,
@@ -15,6 +14,8 @@ import {
   FOCUS_SKILLS,
   SESSION_LENGTHS,
 } from "@/types/practice-plan";
+import PracticePlanDisplay from "@/components/PracticePlanDisplay";
+import SavePlanPanel from "@/components/SavePlanPanel";
 
 const defaultForm: PracticePlanRequest = {
   numPlayers: 10,
@@ -24,50 +25,17 @@ const defaultForm: PracticePlanRequest = {
   equipment: ["basketballs", "cones"],
 };
 
-function DrillSection({
-  title,
-  drills,
-}: {
-  title: string;
-  drills: Drill[];
-}) {
-  if (drills.length === 0) return null;
-
-  return (
-    <section>
-      <h3 className="mb-3 text-lg font-semibold text-gray-900">{title}</h3>
-      <div className="space-y-4">
-        {drills.map((drill, index) => (
-          <div
-            key={`${drill.name}-${index}`}
-            className="rounded-lg border border-gray-200 bg-gray-50 p-4"
-          >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h4 className="font-medium text-gray-900">{drill.name}</h4>
-              <span className="shrink-0 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-700">
-                {drill.duration} min
-              </span>
-            </div>
-            <p className="mb-2 text-sm text-gray-600">{drill.description}</p>
-            {drill.coachingTips.length > 0 && (
-              <ul className="list-inside list-disc space-y-1 text-sm text-gray-500">
-                {drill.coachingTips.map((tip, tipIndex) => (
-                  <li key={tipIndex}>{tip}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default function PracticePlanForm() {
   const [form, setForm] = useState<PracticePlanRequest>(defaultForm);
+  const [numPlayersInput, setNumPlayersInput] = useState(
+    String(defaultForm.numPlayers),
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<PracticePlan | null>(null);
+  const [lastRequest, setLastRequest] = useState<PracticePlanRequest | null>(
+    null,
+  );
 
   function toggleEquipment(item: Equipment) {
     setForm((prev) => ({
@@ -83,12 +51,22 @@ export default function PracticePlanForm() {
     setLoading(true);
     setError(null);
     setPlan(null);
+    setLastRequest(null);
+
+    const numPlayers = parseInt(numPlayersInput, 10);
+    if (!numPlayersInput.trim() || Number.isNaN(numPlayers) || numPlayers < 1) {
+      setError("Please enter a valid number of players.");
+      setLoading(false);
+      return;
+    }
+
+    const request: PracticePlanRequest = { ...form, numPlayers };
 
     try {
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(request),
       });
 
       const data = await res.json();
@@ -98,6 +76,7 @@ export default function PracticePlanForm() {
       }
 
       setPlan(data as PracticePlan);
+      setLastRequest(request);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -121,18 +100,12 @@ export default function PracticePlanForm() {
             </label>
             <input
               id="numPlayers"
-              type="number"
-              min={4}
-              max={20}
+              type="text"
+              inputMode="numeric"
               required
               className={inputClass}
-              value={form.numPlayers}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  numPlayers: Number(e.target.value),
-                }))
-              }
+              value={numPlayersInput}
+              onChange={(e) => setNumPlayersInput(e.target.value)}
             />
           </div>
 
@@ -195,8 +168,11 @@ export default function PracticePlanForm() {
               htmlFor="focusSkill"
               className="mb-1.5 block text-sm font-medium text-gray-700"
             >
-              Focus skill
+              Extra emphasis
             </label>
+            <p className="mb-1.5 text-xs text-gray-500">
+              All fundamentals are included; this skill gets more attention.
+            </p>
             <select
               id="focusSkill"
               required
@@ -258,22 +234,13 @@ export default function PracticePlanForm() {
         </div>
       )}
 
-      {plan && (
+      {plan && lastRequest && (
         <div className="space-y-6 border-t border-gray-200 pt-8">
-          <h2 className="text-2xl font-bold text-gray-900">Your Practice Plan</h2>
-
-          <DrillSection title="Warm-up" drills={plan.warmup} />
-          <DrillSection title="Main Drills" drills={plan.mainDrills} />
-          <DrillSection title="Cool-down" drills={plan.cooldown} />
-
-          {plan.notes && (
-            <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
-              <h3 className="mb-2 font-semibold text-orange-900">
-                Coach&apos;s Notes
-              </h3>
-              <p className="text-sm text-orange-800">{plan.notes}</p>
-            </div>
-          )}
+          <PracticePlanDisplay
+            plan={plan}
+            emphasisSkill={lastRequest.focusSkill}
+          />
+          <SavePlanPanel plan={plan} request={lastRequest} />
         </div>
       )}
     </div>

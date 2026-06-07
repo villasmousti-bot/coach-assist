@@ -10,6 +10,7 @@ import {
   AGE_GROUPS,
   EQUIPMENT_OPTIONS,
   FOCUS_SKILLS,
+  FUNDAMENTALS,
   SESSION_LENGTHS,
 } from "@/types/practice-plan";
 
@@ -26,8 +27,8 @@ function isValidRequest(body: unknown): body is PracticePlanRequest {
 
   return (
     typeof numPlayers === "number" &&
-    numPlayers >= 4 &&
-    numPlayers <= 20 &&
+    Number.isInteger(numPlayers) &&
+    numPlayers >= 1 &&
     VALID_AGE_GROUPS.has(ageGroup as AgeGroup) &&
     VALID_SESSION_LENGTHS.has(sessionLength) &&
     VALID_FOCUS_SKILLS.has(focusSkill as FocusSkill) &&
@@ -49,26 +50,29 @@ function buildPrompt(request: PracticePlanRequest): string {
       ? request.equipment.join(", ")
       : "basic gym equipment only";
 
-  return `You are an expert youth basketball coach. Create a practice plan for:
+  return `You are an expert youth basketball coach. Create a balanced practice plan for:
 - ${request.numPlayers} players
 - Age group: ${request.ageGroup} years old
 - Session length: ${request.sessionLength} minutes
-- Focus skill: ${request.focusSkill}
+- Extra emphasis: ${request.focusSkill}
 - Equipment available: ${equipmentList}
 
 Return ONLY valid JSON (no markdown, no explanation) matching this exact structure:
 {
-  "warmup": [{ "name": string, "duration": number, "description": string, "coachingTips": string[] }],
-  "mainDrills": [{ "name": string, "duration": number, "description": string, "coachingTips": string[] }],
-  "cooldown": [{ "name": string, "duration": number, "description": string, "coachingTips": string[] }],
+  "warmup": [{ "name": string, "duration": number, "description": string, "skills": string[], "coachingTips": string[] }],
+  "mainDrills": [{ "name": string, "duration": number, "description": string, "skills": string[], "coachingTips": string[] }],
+  "cooldown": [{ "name": string, "duration": number, "description": string, "skills": string[], "coachingTips": string[] }],
   "notes": string
 }
 
 Rules:
 - Drill durations are in minutes; total should roughly equal ${request.sessionLength} minutes.
-- Include 2–3 warmup drills, 3–5 main drills emphasizing ${request.focusSkill}, and 1–2 cooldown drills.
+- Every session must cover ALL basketball fundamentals: ${FUNDAMENTALS.join(", ")}. Do not skip any of these areas.
+- The coach selected "${request.focusSkill}" for extra emphasis — allocate more time and drills to that skill, but still include the other fundamentals.
+- Include 2–3 warmup drills, 4–6 main drills spanning all fundamentals, and 1–2 cooldown drills.
 - Age-appropriate language and activities for ${request.ageGroup} year olds.
 - Each drill should have 2–3 coaching tips.
+- Each drill must include a "skills" array with one or more relevant tags from: ${FUNDAMENTALS.join(", ")}.
 - Only use equipment listed as available.`;
 }
 
